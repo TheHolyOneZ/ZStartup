@@ -23,6 +23,8 @@ export interface Toast {
   id: string;
   type: 'success' | 'error' | 'info' | 'warning';
   message: string;
+  duration?: number;
+  action?: { label: string; run: () => void };
 }
 
 let toastId = 0;
@@ -39,7 +41,7 @@ export const useUiStore = create<UiStore>((set) => ({
   addToast: (t) => {
     const id = String(++toastId);
     set((s) => ({ toasts: [...s.toasts, { ...t, id }] }));
-    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })), 3500);
+    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })), t.duration ?? 3500);
   },
   removeToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));

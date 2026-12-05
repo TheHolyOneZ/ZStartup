@@ -2,6 +2,19 @@
 
 All notable changes to ZStartup are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] — 2026-12-05
+
+Bug fixes for the Startup folder, deleting entries and Restart as Admin.
+
+### Fixed
+- A `Disabled` folder inside the Startup folder no longer opens in Explorer at every sign-in. ZStartup 0.1.0 created it when you disabled a Startup folder entry. ZStartup now moves those entries back into the Startup folder, keeps them switched off the same way Task Manager does and then removes the folder. Entries in the all-users Startup folder need ZStartup to run as Administrator once for this. ([#3](https://github.com/TheHolyOneZ/ZStartup/issues/3))
+- Deleting an entry now shows an **Undo** button in the toast for 5.5 seconds. The undo was described before but the button was missing. Deleting from the right-click menu works the same way.
+- Deleting two entries within 5.5 seconds only deleted the second one, and the first came back after the next refresh.
+- An entry deleted right before closing the window is now really deleted instead of coming back next time.
+- Switching a RunOnce entry off and on again, or deleting it after switching it off, did nothing or showed an error until the list was refreshed.
+- Saying No to the Windows admin prompt after **Restart as Admin** closed ZStartup. It now stays open. The restart also failed when the install path contained an apostrophe, for example in the Windows user name.
+- The list no longer flashes "Loading" and jumps back to the top every time the window gets focus.
+
 ## [0.2.0] — 2026-11-26
 
 ### Added

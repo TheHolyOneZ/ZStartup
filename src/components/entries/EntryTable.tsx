@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
 import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { useStartupStore, type SortBy } from '@/store/startupStore';
-import { useUiStore } from '@/store/uiStore';
-import { deleteEntry } from '@/lib/tauri';
+import { scheduleDelete } from '@/lib/deleteQueue';
 import { EntryRow } from './EntryRow';
-import type { StartupEntry } from '@/lib/tauri';
 
 export function EntryTable() {
   const entries   = useStartupStore((s) => s.entries);
@@ -14,12 +12,6 @@ export function EntryTable() {
   const sortAsc   = useStartupStore((s) => s.sortAsc);
   const setSortBy = useStartupStore((s) => s.setSortBy);
   const toggleSort = useStartupStore((s) => s.toggleSort);
-  const removeEntry = useStartupStore((s) => s.removeEntry);
-  const setPendingDelete = useStartupStore((s) => s.setPendingDelete);
-  const setDeleteTimer   = useStartupStore((s) => s.setDeleteTimer);
-  const pendingDelete    = useStartupStore((s) => s.pendingDelete);
-  const deleteTimer      = useStartupStore((s) => s.deleteTimer);
-  const addToast  = useUiStore((s) => s.addToast);
 
   const filtered = useMemo(() => {
     let list = [...entries];
@@ -68,24 +60,6 @@ export function EntryTable() {
       : <ChevronDown size={11} strokeWidth={2.5} />;
   };
 
-  const handleDelete = (entry: StartupEntry) => {
-    if (deleteTimer) clearTimeout(deleteTimer);
-    removeEntry(entry.id);
-    setPendingDelete(entry);
-    addToast({ type: 'info', message: `Deleted "${entry.name}" — ` });
-
-    const timer = setTimeout(async () => {
-      try {
-        await deleteEntry(entry);
-      } catch (e) {
-        addToast({ type: 'error', message: String(e) });
-      }
-      setPendingDelete(null);
-      setDeleteTimer(null);
-    }, 5500);
-    setDeleteTimer(timer);
-  };
-
   const headerCell = (label: string, col: SortBy) => (
     <span
       onClick={() => handleSort(col)}
@@ -122,7 +96,7 @@ export function EntryTable() {
         </div>
       ) : (
         filtered.map((entry, i) => (
-          <EntryRow key={entry.id} entry={entry} onDelete={handleDelete} zebra={i % 2 === 1} />
+          <EntryRow key={entry.id} entry={entry} onDelete={scheduleDelete} zebra={i % 2 === 1} />
         ))
       )}
     </div>

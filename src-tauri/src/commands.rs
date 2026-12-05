@@ -17,16 +17,25 @@ pub fn is_admin() -> bool {
 
 #[command]
 pub fn restart_as_admin() -> Result<(), String> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let exe_str = exe.to_string_lossy();
-    std::process::Command::new("powershell")
-        .args([
-            "-WindowStyle", "Hidden",
-            "-Command",
-            &format!("Start-Process '{}' -Verb RunAs", exe_str),
-        ])
-        .spawn()
-        .map_err(|e| e.to_string())?;
+    let file: Vec<u16> = exe.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let verb: Vec<u16> = "runas".encode_utf16().chain(std::iter::once(0)).collect();
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if result as isize <= 32 {
+        return Err("ZStartup was not restarted as Administrator.".into());
+    }
     std::process::exit(0);
 }
 

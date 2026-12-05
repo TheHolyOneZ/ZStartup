@@ -2,14 +2,14 @@ import { useEffect, useRef } from 'react';
 import { ToggleRight, ToggleLeft, FolderOpen, Copy, Trash2 } from 'lucide-react';
 import { useUiStore } from '@/store/uiStore';
 import { useStartupStore } from '@/store/startupStore';
-import { toggleEntry, deleteEntry, openFileLocation } from '@/lib/tauri';
+import { toggleEntry, openFileLocation } from '@/lib/tauri';
+import { scheduleDelete } from '@/lib/deleteQueue';
 
 export function ContextMenu() {
   const ctx = useUiStore((s) => s.contextMenu);
   const setContextMenu = useUiStore((s) => s.setContextMenu);
   const addToast = useUiStore((s) => s.addToast);
   const updateEntry = useStartupStore((s) => s.updateEntry);
-  const removeEntry = useStartupStore((s) => s.removeEntry);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -29,7 +29,6 @@ export function ContextMenu() {
   const { entry } = ctx;
   const isPackaged = entry.source === 'packaged';
 
-  
   const menuW = 200, menuH = 200;
   const x = Math.min(ctx.x, window.innerWidth - menuW - 8);
   const y = Math.min(ctx.y, window.innerHeight - menuH - 8);
@@ -64,14 +63,9 @@ export function ContextMenu() {
     addToast({ type: 'info', message: 'Command copied' });
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     setContextMenu(null);
-    removeEntry(entry.id);
-    addToast({ type: 'info', message: `Deleted "${entry.name}"` });
-    setTimeout(async () => {
-      try { await deleteEntry(entry); }
-      catch (e) { addToast({ type: 'error', message: String(e) }); }
-    }, 5500);
+    scheduleDelete(entry);
   };
 
   const items: Array<{ icon: React.ReactNode; label: string; action: () => void; danger?: boolean } | 'sep'> = [

@@ -1,5 +1,5 @@
-use super::approved;
 use super::resolve::{make_id, reg_err, resolve_command};
+use super::{approved, legacy};
 use crate::models::{EntryType, Scope, Source, StartupEntry};
 use winreg::enums::*;
 use winreg::{RegKey, RegValue};
@@ -53,6 +53,21 @@ fn find(source_id: &str) -> Result<(RunKey, bool), String> {
         .find(|k| k.id == id)
         .map(|k| (k, legacy))
         .ok_or_else(|| format!("Unknown source: {source_id}"))
+}
+
+fn has_value(hive: &RegKey, path: &str, name: &str) -> bool {
+    hive.open_subkey(path)
+        .and_then(|k| k.get_raw_value(name))
+        .is_ok()
+}
+
+fn locate(source_id: &str, name: &str) -> Result<(RunKey, bool), String> {
+    let (k, legacy) = find(source_id)?;
+    let hive = k.hive();
+    let in_main = has_value(&hive, k.path, name);
+    let in_legacy = has_value(&hive, &k.legacy_path(), name);
+    let legacy = legacy::resolve(in_main, in_legacy, legacy);
+    Ok((k, legacy))
 }
 
 fn make_entry(k: &RunKey, name: String, value: &RegValue, enabled: bool, legacy: bool) -> StartupEntry {
@@ -120,7 +135,7 @@ fn drop_if_empty(hive: &RegKey, path: &str) {
 }
 
 pub fn set_registry_entry_enabled(source_id: &str, name: &str, enabled: bool) -> Result<(), String> {
-    let (k, legacy) = find(source_id)?;
+    let (k, legacy) = locate(source_id, name)?;
     let hive = k.hive();
     let legacy_path = k.legacy_path();
 
@@ -144,7 +159,7 @@ pub fn set_registry_entry_enabled(source_id: &str, name: &str, enabled: bool) ->
 }
 
 pub fn delete_registry_entry(source_id: &str, name: &str) -> Result<(), String> {
-    let (k, legacy) = find(source_id)?;
+    let (k, legacy) = locate(source_id, name)?;
     let hive = k.hive();
     let path = if legacy { k.legacy_path() } else { k.path.to_string() };
     let key = hive

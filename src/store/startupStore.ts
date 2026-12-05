@@ -11,8 +11,6 @@ interface StartupStore {
   filter: FilterType;
   sortBy: SortBy;
   sortAsc: boolean;
-  pendingDelete: StartupEntry | null;
-  deleteTimer: ReturnType<typeof setTimeout> | null;
 
   setEntries: (e: StartupEntry[]) => void;
   setLoading: (v: boolean) => void;
@@ -20,10 +18,9 @@ interface StartupStore {
   setFilter: (v: FilterType) => void;
   setSortBy: (v: SortBy) => void;
   toggleSort: () => void;
-  setPendingDelete: (e: StartupEntry | null) => void;
-  setDeleteTimer: (t: ReturnType<typeof setTimeout> | null) => void;
   updateEntry: (id: string, patch: Partial<StartupEntry>) => void;
   removeEntry: (id: string) => void;
+  restoreEntry: (e: StartupEntry) => void;
 }
 
 export const useStartupStore = create<StartupStore>((set) => ({
@@ -33,8 +30,6 @@ export const useStartupStore = create<StartupStore>((set) => ({
   filter: 'all',
   sortBy: 'name',
   sortAsc: true,
-  pendingDelete: null,
-  deleteTimer: null,
 
   setEntries: (entries) => set({ entries }),
   setLoading: (loading) => set({ loading }),
@@ -42,10 +37,10 @@ export const useStartupStore = create<StartupStore>((set) => ({
   setFilter: (filter) => set({ filter }),
   setSortBy: (sortBy) => set({ sortBy }),
   toggleSort: () => set((s) => ({ sortAsc: !s.sortAsc })),
-  setPendingDelete: (pendingDelete) => set({ pendingDelete }),
-  setDeleteTimer: (deleteTimer) => set({ deleteTimer }),
   updateEntry: (id, patch) =>
     set((s) => ({ entries: s.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) })),
   removeEntry: (id) =>
     set((s) => ({ entries: s.entries.filter((e) => e.id !== id) })),
+  restoreEntry: (entry) =>
+    set((s) => (s.entries.some((e) => e.id === entry.id) ? s : { entries: [...s.entries, entry] })),
 }));

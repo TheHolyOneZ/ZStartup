@@ -28,6 +28,17 @@ function ToastItem({ toast }: { toast: Toast }) {
         <Icon size={14} color={cfg.color} />
       </div>
       <span style={{ flex: 1, fontSize: 13, color: 'var(--text)', lineHeight: 1.4 }}>{toast.message}</span>
+      {toast.action && (
+        <button
+          onClick={() => { toast.action?.run(); removeToast(toast.id); }}
+          style={{
+            fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 5, flexShrink: 0,
+            color: cfg.color, background: cfg.bg, border: `1px solid ${cfg.border}`,
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
       <button onClick={() => removeToast(toast.id)} style={{ color: 'var(--text-muted)', flexShrink: 0 }}>
         <X size={13} />
       </button>
@@ -35,7 +46,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       <div style={{
         position: 'absolute', bottom: 0, left: 0, height: 2,
         background: cfg.color, borderRadius: '0 0 8px 8px',
-        animation: 'toastProgress 3.5s linear forwards',
+        animation: `toastProgress ${toast.duration ?? 3500}ms linear forwards`,
       }} />
     </div>
   );

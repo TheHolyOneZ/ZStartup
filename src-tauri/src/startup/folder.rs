@@ -1,5 +1,5 @@
-use super::approved;
 use super::resolve::{expand_env, make_id};
+use super::{approved, legacy};
 use crate::models::{EntryType, Scope, Source, StartupEntry};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -262,9 +262,20 @@ fn read_dir_entries(loc: &Location, legacy: bool, entries: &mut Vec<StartupEntry
     }
 }
 
+fn migrate_legacy(loc: &Location) {
+    let hive = loc.hive();
+    legacy::move_out(
+        &loc.legacy_dir(),
+        &loc.dir,
+        |name| approved::set(&hive, approved::STARTUP_FOLDER, name, false).is_ok(),
+        |name| approved::remove(&hive, approved::STARTUP_FOLDER, name),
+    );
+}
+
 pub fn read_folder_entries() -> Vec<StartupEntry> {
     let mut entries = Vec::new();
     for loc in locations() {
+        migrate_legacy(&loc);
         read_dir_entries(&loc, false, &mut entries);
         read_dir_entries(&loc, true, &mut entries);
     }
@@ -275,25 +286,33 @@ fn io_err(e: std::io::Error) -> String {
     super::resolve::reg_err(e)
 }
 
-pub fn set_folder_entry_enabled(source_id: &str, file_name: &str, enabled: bool) -> Result<(), String> {
+fn locate(source_id: &str, file_name: &str) -> Result<(Location, bool), String> {
     let (loc, legacy) = find(source_id)?;
+    let in_main = loc.dir.join(file_name).is_file();
+    let in_legacy = loc.legacy_dir().join(file_name).is_file();
+    let legacy = legacy::resolve(in_main, in_legacy, legacy);
+    Ok((loc, legacy))
+}
+
+pub fn set_folder_entry_enabled(source_id: &str, file_name: &str, enabled: bool) -> Result<(), String> {
+    let (loc, legacy) = locate(source_id, file_name)?;
     let hive = loc.hive();
     if legacy {
         if !enabled {
             return Ok(());
         }
         fs::rename(loc.legacy_dir().join(file_name), loc.dir.join(file_name)).map_err(io_err)?;
-        let _ = fs::remove_dir(loc.legacy_dir());
+        legacy::remove_if_empty(&loc.legacy_dir());
     }
     approved::set(&hive, approved::STARTUP_FOLDER, file_name, enabled)
 }
 
 pub fn delete_folder_entry(source_id: &str, file_name: &str) -> Result<(), String> {
-    let (loc, legacy) = find(source_id)?;
+    let (loc, legacy) = locate(source_id, file_name)?;
     let dir = if legacy { loc.legacy_dir() } else { loc.dir.clone() };
     fs::remove_file(dir.join(file_name)).map_err(io_err)?;
     if legacy {
-        let _ = fs::remove_dir(loc.legacy_dir());
+        legacy::remove_if_empty(&loc.legacy_dir());
     }
     approved::remove(&loc.hive(), approved::STARTUP_FOLDER, file_name);
     Ok(())

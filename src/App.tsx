@@ -3,6 +3,7 @@ import { Plus, RefreshCw, Search } from 'lucide-react';
 import '@/styles/global.css';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getStartupEntries, isAdmin as checkAdmin } from '@/lib/tauri';
+import { flushDeletes, isPendingDelete } from '@/lib/deleteQueue';
 import { useStartupStore } from '@/store/startupStore';
 import { useUiStore } from '@/store/uiStore';
 import { Titlebar } from '@/components/layout/Titlebar';
@@ -26,33 +27,33 @@ export default function App() {
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  
   useEffect(() => {
     const prevent = (e: MouseEvent) => e.preventDefault();
     document.addEventListener('contextmenu', prevent);
     return () => document.removeEventListener('contextmenu', prevent);
   }, []);
 
-  
   useEffect(() => {
     checkAdmin().then(setIsAdmin).catch(() => setIsAdmin(false));
   }, [setIsAdmin]);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const data = await getStartupEntries();
-      setEntries(data);
+      setEntries(data.filter((e) => !isPendingDelete(e.id)));
       setLastRefreshed(new Date());
     } finally {
       setLoading(false);
     }
   }, [setEntries, setLoading]);
 
-  
   useEffect(() => { load(); }, [load]);
 
-  
+  useEffect(() => {
+    const unlisten = getCurrentWindow().onCloseRequested(() => flushDeletes());
+    return () => { unlisten.then((fn) => fn()); };
+  }, []);
+
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     getCurrentWindow().onFocusChanged(({ payload: focused }) => {

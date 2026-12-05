@@ -5,7 +5,7 @@
   <p><strong>A clean, fast Windows startup manager — built with Tauri + React.</strong></p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-0.2.0-7c6af7?style=flat-square" alt="version" />
+    <img src="https://img.shields.io/badge/version-0.2.1-7c6af7?style=flat-square" alt="version" />
     <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078d4?style=flat-square&logo=windows" alt="platform" />
     <img src="https://img.shields.io/badge/built%20with-Tauri%20v2-24c8db?style=flat-square&logo=tauri" alt="tauri" />
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="license" />
@@ -20,11 +20,11 @@
 
   <br /><br />
 
-  <a href="https://zsync.eu/zstartup/releases/ZStartup_0.2.0_x64_en-US.msi">
+  <a href="https://zsync.eu/zstartup/releases/ZStartup_0.2.1_x64_en-US.msi">
     <img src="https://img.shields.io/badge/Download-.msi%20Installer-7c6af7?style=for-the-badge&logo=windows&logoColor=white" alt="Download MSI" />
   </a>
   &nbsp;
-  <a href="https://zsync.eu/zstartup/releases/ZStartup_0.2.0_x64-setup.exe">
+  <a href="https://zsync.eu/zstartup/releases/ZStartup_0.2.1_x64-setup.exe">
     <img src="https://img.shields.io/badge/Download-NSIS%20Setup-4f46e5?style=for-the-badge&logo=windows&logoColor=white" alt="Download NSIS" />
   </a>
 
@@ -47,7 +47,7 @@ Everything runs inside a clean dark UI with instant search, sorting, and a safe-
 | 🗄️ | **Full Registry Control** | Manages `HKCU` and `HKLM` Run / RunOnce keys, including 32-bit programs under `WOW6432Node` |
 | 📁 | **Startup Folder Support** | User + system startup folders, with the real target path of every shortcut |
 | 📦 | **Store Apps** | Microsoft Store / MSIX apps (WhatsApp, Phone Link, Terminal, …) can be switched on and off |
-| 🔄 | **Task Manager Sync** | Enable / disable uses Windows' own `StartupApproved` switch, the same one Task Manager and Settings use |
+| 🔄 | **Task Manager Sync** | Enable / disable uses Windows' own `StartupApproved` switch, the same one Task Manager and Settings use. Entries disabled by ZStartup 0.1.0 are moved out of the old `Startup\Disabled` folder automatically |
 | ⚠️ | **Accurate Broken Detection** | Expands `%windir%`-style variables and searches `PATH` before flagging an entry as broken |
 | 🔍 | **Instant Search & Filter** | Filter by source, scope, status (enabled / disabled / broken) |
 | 🗑️ | **Safe Delete with Undo** | 5.5-second undo window via toast notification before the entry is removed |
@@ -67,12 +67,12 @@ The app renders every startup entry in a sortable table with toggle switches, so
 ## Installation
 
 ### Option A — MSI Installer *(recommended)*
-1. Download `ZStartup_0.2.0_x64_en-US.msi` from [zsync.eu/zstartup](https://zsync.eu/zstartup/)
+1. Download `ZStartup_0.2.1_x64_en-US.msi` from [zsync.eu/zstartup](https://zsync.eu/zstartup/)
 2. Run the installer — no extra dependencies needed
 3. Launch ZStartup from the Start Menu
 
 ### Option B — NSIS Setup
-1. Download `ZStartup_0.2.0_x64-setup.exe` from [zsync.eu/zstartup](https://zsync.eu/zstartup/)
+1. Download `ZStartup_0.2.1_x64-setup.exe` from [zsync.eu/zstartup](https://zsync.eu/zstartup/)
 2. Run the setup wizard
 3. Done
 
@@ -84,7 +84,7 @@ The app renders every startup entry in a sortable table with toggle switches, so
 
 1. **Launch the app** — all startup entries load automatically on open
 2. **Toggle entries** — click the switch on any row to enable or disable
-3. **Delete entries** — click the trash icon; you have 5.5 seconds to undo via the toast
+3. **Delete entries** — click the trash icon or use **Delete** in the right-click menu, then click **Undo** in the toast within 5.5 seconds to keep the entry
 4. **Filter** — use the sidebar to filter by registry, folder, apps, enabled, disabled, broken, user, or system scope
 5. **Search** — type in the search bar to filter by name, path, or command
 6. **Add entry** — click **+ Add** to register a new startup program
@@ -151,7 +151,7 @@ ZStartup/
 │   │   ├── layout/         # Titlebar, Sidebar, StatusBar
 │   │   └── ui/             # Toast, ContextMenu, AdminBanner
 │   ├── store/              # Zustand stores (startupStore, uiStore)
-│   ├── lib/                # Tauri command bindings
+│   ├── lib/                # Tauri command bindings, delete queue with undo
 │   └── styles/             # Global CSS + design tokens
 └── src-tauri/              # Rust backend
     ├── src/

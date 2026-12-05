@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 export function AdminBanner() {
   const isAdmin = useUiStore((s) => s.isAdmin);
+  const addToast = useUiStore((s) => s.addToast);
   const [restarting, setRestarting] = useState(false);
 
   if (isAdmin) return null;
@@ -13,8 +14,9 @@ export function AdminBanner() {
     setRestarting(true);
     try {
       await restartAsAdmin();
-    } catch {
+    } catch (e) {
       setRestarting(false);
+      addToast({ type: 'warning', message: String(e) });
     }
   };
 
